@@ -291,6 +291,19 @@ function stopCamera() {
   if (video) video.srcObject = null;
 }
 
+function applyGrayscale(ctx, size) {
+  const image = ctx.getImageData(0, 0, size, size);
+  const { data } = image;
+  for (let i = 0; i < data.length; i += 4) {
+    const gray = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    const contrasted = Math.max(0, Math.min(255, (gray - 128) * 1.05 + 128));
+    data[i] = contrasted;
+    data[i + 1] = contrasted;
+    data[i + 2] = contrasted;
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
 async function acquireWakeLock() {
   try {
     if ('wakeLock' in navigator) {
@@ -333,15 +346,13 @@ function captureFrameBlob() {
   const ctx = canvas.getContext('2d');
 
   ctx.save();
-  if (GRAYSCALE) {
-    ctx.filter = 'grayscale(1) contrast(1.05)';
-  }
   if (state.facingMode === 'user') {
     ctx.translate(PHOTO_SIZE, 0);
     ctx.scale(-1, 1);
   }
   ctx.drawImage(video, sx, sy, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
   ctx.restore();
+  if (GRAYSCALE) applyGrayscale(ctx, PHOTO_SIZE);
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/jpeg', JPEG_QUALITY);
