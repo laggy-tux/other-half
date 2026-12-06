@@ -271,7 +271,8 @@ async function handleRequest(req, res) {
 
       const existing = await fs.readdir(sessionDir);
       const sideComplete = [0, 1, 2, 3].every((p) => existing.includes(`${side}${p}.jpg`));
-      if (sideComplete) {
+      const isExplicitPersonBRedo = side === 'b' && url.searchParams.get('redo') === '1';
+      if (sideComplete && !isExplicitPersonBRedo) {
         sendStatus(res, 409, `Side ${side} already complete`);
         status = 409;
         return;

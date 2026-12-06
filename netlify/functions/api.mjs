@@ -141,7 +141,8 @@ export default async (req) => {
       const { blobs } = await store.list({ prefix: `${id}/` });
       const existingNames = new Set(blobs.map((b) => b.key.slice(`${id}/`.length)));
       const sideComplete = [0, 1, 2, 3].every((p) => existingNames.has(`${side}${p}.jpg`));
-      if (sideComplete) {
+      const isExplicitPersonBRedo = side === 'b' && url.searchParams.get('redo') === '1';
+      if (sideComplete && !isExplicitPersonBRedo) {
         return textResponse(409, `Side ${side} already complete`);
       }
 

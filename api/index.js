@@ -108,7 +108,8 @@ export default async function handler(request) {
 
         const files = await getSessionFiles(id);
         const sideComplete = [0, 1, 2, 3].every((index) => files.includes(`${side}${index}.jpg`));
-        if (sideComplete) return textResponse(409, `Side ${side} already complete`);
+        const isExplicitPersonBRedo = side === 'b' && url.searchParams.get('redo') === '1';
+        if (sideComplete && !isExplicitPersonBRedo) return textResponse(409, `Side ${side} already complete`);
 
         const contentType = (request.headers.get('content-type') || '').toLowerCase();
         if (contentType && !contentType.startsWith('image/jpeg')) {

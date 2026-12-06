@@ -108,7 +108,7 @@ You can also toggle `GRAYSCALE` (`true` / `false`) in `public/config.js`.
 
 - **Dark-only monochrome theme**: warm charcoal paper (`#1c1a18`), near-black frames (`#0a0908`), and warm off-white ink (`#ece9e3`).
 - **Storage & cleanup**: sessions live in `./data/<id>/` (`a0.jpg`–`a3.jpg`, `b0.jpg`–`b3.jpg`). Session folders older than 7 days are automatically deleted on startup and every 6 hours.
-- **Path safety**: session IDs are validated against `^[\w-]{8}$` and photo filenames against `^[ab][0-3]\.jpg$`; invalid paths return `400`. Completed sides (`a` or `b` with all 4 files) reject overwrites with `409`.
+- **Path safety**: session IDs are validated against `^[\w-]{8}$` and photo filenames against `^[ab][0-3]\.jpg$`; invalid paths return `400`. Completed sides reject overwrites with `409`, except Person B's photos during an explicit redo.
 
 ## Troubleshooting Netlify uploads
 

@@ -27,6 +27,7 @@ const state = {
   capturedBlobs: [null, null, null, null],
   capturedUrls: [null, null, null, null],
   retryPoses: [],
+  allowCompletedBOverwrite: false,
   lastUploadError: '',
   failedUploadPoses: [],
   finishedBlob: null,
@@ -360,7 +361,8 @@ function captureFrameBlob() {
 }
 
 async function uploadPoseWithRetry(sessionId, side, pose, blob) {
-  const url = `/api/session/${sessionId}/${side}/${pose}`;
+  const redoParam = side === 'b' && state.allowCompletedBOverwrite ? '?redo=1' : '';
+  const url = `/api/session/${sessionId}/${side}/${pose}${redoParam}`;
   const MAX_ATTEMPTS = 4;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     try {
@@ -402,19 +404,36 @@ async function getMissingPoses() {
 async function ensureCapturedPosesUploaded() {
   for (let attempt = 0; attempt < 2; attempt++) {
     const missing = await getMissingPoses();
-    if (!missing || missing.length === 0) return missing;
+    if (!missing) return null;
+    const failedRedoPoses = state.allowCompletedBOverwrite
+      ? state.failedUploadPoses
+      : [];
+    const posesToUpload = [...new Set([...missing, ...failedRedoPoses])];
+    if (posesToUpload.length === 0) return [];
 
     await Promise.all(
-      missing.map((pose) => {
+      posesToUpload.map(async (pose) => {
         const blob = state.capturedBlobs[pose];
-        return blob
-          ? uploadPoseWithRetry(state.sessionId, state.side, pose, blob)
-          : Promise.resolve(false);
+        const uploaded = blob
+          ? await uploadPoseWithRetry(state.sessionId, state.side, pose, blob)
+          : false;
+        if (uploaded) {
+          state.failedUploadPoses = state.failedUploadPoses.filter((failedPose) => failedPose !== pose);
+        } else if (!state.failedUploadPoses.includes(pose)) {
+          state.failedUploadPoses.push(pose);
+        }
       })
     );
   }
 
-  return getMissingPoses();
+  const missing = await getMissingPoses();
+  if (!missing) return null;
+  return [
+    ...new Set([
+      ...missing,
+      ...(state.allowCompletedBOverwrite ? state.failedUploadPoses : []),
+    ]),
+  ];
 }
 
 function triggerFlash() {
@@ -496,9 +515,14 @@ function abortCapture(showInterrupt = false) {
   }
 }
 
-async function beginCaptureSequence(posesToCapture = [0, 1, 2, 3], isRetry = false) {
+async function beginCaptureSequence(
+  posesToCapture = [0, 1, 2, 3],
+  isRetry = false,
+  allowCompletedBOverwrite = state.allowCompletedBOverwrite
+) {
   state.aborted = false;
   state.isCapturing = true;
+  state.allowCompletedBOverwrite = allowCompletedBOverwrite;
   if (!isRetry) {
     state.capturedBlobs = [null, null, null, null];
     state.capturedUrls.forEach((u) => u && URL.revokeObjectURL(u));
@@ -622,9 +646,12 @@ async function beginCaptureSequence(posesToCapture = [0, 1, 2, 3], isRetry = fal
           $('#upload-status').textContent = `saving pose ${poseIdx + 1}...`;
           const uploaded = await uploadPoseWithRetry(state.sessionId, state.side, poseIdx, blob);
           if (!uploaded) {
-            state.failedUploadPoses.push(poseIdx);
+            if (!state.failedUploadPoses.includes(poseIdx)) {
+              state.failedUploadPoses.push(poseIdx);
+            }
             $('#upload-status').textContent = `pose ${poseIdx + 1} upload failed`;
           } else {
+            state.failedUploadPoses = state.failedUploadPoses.filter((pose) => pose !== poseIdx);
             $('#upload-status').textContent = '';
           }
         });
@@ -683,9 +710,11 @@ async function retryMissingPoses() {
   const fallback = state.retryPoses.length
     ? state.retryPoses
     : [...new Set(state.failedUploadPoses)];
-  const poses = missing ?? (fallback.length ? fallback : null);
+  const poses = state.allowCompletedBOverwrite && missing
+    ? [...new Set([...missing, ...state.failedUploadPoses])]
+    : missing ?? (fallback.length ? fallback : null);
 
-  if (missing?.length === 0) {
+  if (missing?.length === 0 && (!state.allowCompletedBOverwrite || state.failedUploadPoses.length === 0)) {
     history.replaceState(null, '', `/s/${state.sessionId}`);
     showNameScreen();
     return;
@@ -901,6 +930,7 @@ async function showFinishedScreen(id) {
   showScreen('finished');
   $('#download-hint').textContent = '';
   await composeStrip(id);
+  state.allowCompletedBOverwrite = false;
 }
 
 async function copyText(text) {
@@ -947,6 +977,7 @@ async function route() {
     state.sessionId = id;
 
     if (hasA && hasB) {
+      state.side = 'b';
       await showFinishedScreen(id);
       return;
     }
@@ -1086,6 +1117,11 @@ $('#btn-start-over').addEventListener('click', () => {
 
 $('#btn-new-strip').addEventListener('click', () => {
   location.href = '/';
+});
+
+$('#btn-redo-second-half').addEventListener('click', () => {
+  state.side = 'b';
+  beginCaptureSequence([0, 1, 2, 3], true, true);
 });
 
 $('#btn-download-png').addEventListener('click', async () => {
