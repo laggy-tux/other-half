@@ -1,6 +1,9 @@
 # Other Half
 
-Two-person photo strip booth. Person A records 4 square poses synced to 4 beats of a song, sends the `/s/<id>` link to Person B, and Person B records their half on the same beats from anywhere. Self-hosted photos are stored on local disk in `./data/<id>/`; hosted deployments use persistent object storage.
+Two-person photo strip booth. Person A records 4 square poses, sends the `/s/<id>` link to Person B, and Person B records their half on the same beats from anywhere. Self-hosted photos are stored on local disk in `./data/<id>/`; hosted deployments use persistent object storage.
+
+<img width="1822" height="967" alt="image" src="https://github.com/user-attachments/assets/0ceed1f6-fc37-4f9a-9064-874b9fecb48c" />
+
 
 ## Quick start (local)
 
