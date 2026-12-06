@@ -1,0 +1,19 @@
+{
+  "name": "other-half",
+  "version": "1.0.0",
+  "description": "Self-hosted two-person photo strip booth",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "tunnel": "cloudflared tunnel --url http://localhost:3000"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.1.1",
+    "@netlify/blobs": "^8.1.0",
+    "@vercel/blob": "^2.0.0",
+    "nanoid": "^5.0.9"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

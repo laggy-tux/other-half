@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/session",
+      "destination": "/api/index?path=session"
+    },
+    {
+      "source": "/api/session/:path*",
+      "destination": "/api/index?path=session/:path*"
+    },
+    {
+      "source": "/s/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/photos/:path*",
+      "destination": "/api/index?path=photos/:path*"
+    }
+  ]
+}
